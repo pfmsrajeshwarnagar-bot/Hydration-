@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kinetix — Fitness, Timer & Hydration</title>
+<style>
+  :root {
+    --bg: #070c12;
+    --surface: #0e1722;
+    --surface-2: #14202e;
+    --surface-3: #1b2a3c;
+    --text: #f1f5f9;
+    --muted: #8fa2b8;
+    --border: #203144;
+    --emerald: #10b981;
+    --emerald-l: #34d399;
+    --emerald-bg: rgba(16, 185, 129, 0.16);
+    --sky: #0ea5e9;
+    --sky-l: #38bdf8;
+    --sky-bg: rgba(14, 165, 233, 0.16);
+    --amber: #f59e0b;
+    --danger: #ef4444;
+    --nav-bg: #091018;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #04070b; color: var(--text);
+    min-height: 100vh;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .app-shell {
+    max-width: 440px; margin: 0 auto; min-height: 100vh;
+    background: radial-gradient(circle at 80% 0%, rgba(14,165,233,0.14), transparent 42%),
+                radial-gradient(circle at 12% 18%, rgba(16,185,129,0.12), transparent 45%),
+                var(--bg);
+    position: relative; display: flex; flex-direction: column;
+  }
+  @media (min-width: 520px) {
+    body { padding: 14px 0; background: #0d131a; }
+    .app-shell { min-height: calc(100vh - 28px); border-radius: 34px; border: 2px solid #253446; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,0.65); }
+    nav.bottom-nav { border-bottom-left-radius: 32px; border-bottom-right-radius: 32px; }
+  }
+  main.content { flex: 1; padding: 18px 16px 96px; display: flex; flex-direction: column; gap: 14px; }
+  .eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px; color: var(--emerald-l); text-transform: uppercase; }
+  .eyebrow.sky { color: var(--sky-l); }
+  .page-title { font-size: 28px; font-weight: 800; margin: 2px 0 0; letter-spacing: -0.5px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+  }
+  .avatar-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1.5px solid rgba(52,211,153,0.5);
+    background: rgba(16,185,129,0.18); color: var(--emerald-l);
+    font-weight: 800; font-size: 14px; cursor: pointer; flex-shrink: 0;
+  }
+  .pill-badge {
+    background: rgba(52,211,153,0.14); color: var(--emerald-l);
+    border: 1px solid rgba(52,211,153,0.3); border-radius: 99px;
+    padding: 5px 10px; font-size: 11px; font-weight: 700;
+  }
+  .momentum-card {
+    background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(14,165,233,0.12) 55%, var(--surface));
+    border: 1px solid rgba(52,211,153,0.28); border-radius: 22px; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .momentum-card h2 { margin: 0; font-size: 22px; font-weight: 800; }
+  .metric-box {
+    background: rgba(7,12,18,0.68); border: 1px solid var(--border);
+    border-radius: 14px; padding: 10px 9px;
+  }
+  .metric-box strong { display: block; font-size: 16px; font-weight: 800; }
+  .metric-box span { font-size: 10.5px; color: var(--muted); }
+  .sub-note { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .err-note { font-size: 12px; color: #fca5a5; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.35); border-radius: 12px; padding: 9px 11px; }
+  .ok-note { font-size: 12px; color: var(--emerald-l); background: rgba(16,185,129,0.14); border: 1px solid rgba(52,211,153,0.35); border-radius: 12px; padding: 9px 11px; }
+  .section-link { font-size: 12px; font-weight: 700; color: var(--emerald-l); background: none; border: 0; cursor: pointer; padding: 0; }
+  .sport-tile {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 10px; text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .sport-tile.active { border-color: var(--emerald-l); background: rgba(16,185,129,0.12); }
+  .sport-tile strong { font-size: 12.5px; font-weight: 800; }
+  .sport-tile span { font-size: 10.5px; color: var(--muted); }
+  .progress-track { height: 9px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--sky-l), var(--emerald-l)); transition: width .3s; }
+  .btn {
+    border: 0; border-radius: 13px; padding: 11px 14px;
+    font-family: inherit; font-size: 13.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--emerald); color: #052e16; }
+  .btn-sky { background: var(--sky); color: #fff; }
+  .btn-amber { background: var(--amber); color: #1c1917; }
+  .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+  .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 8px 10px; min-height: 36px; font-size: 12px; border-radius: 10px; }
+  .seg-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .seg-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 11px; padding: 8px 4px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .seg-btn.active { background: var(--emerald-bg); color: var(--emerald-l); border-color: rgba(52,211,153,0.45); }
+  .activity-row {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+  }
+  .activity-row.active { border-color: var(--emerald-l); background: rgba(16,185,129,0.11); }
+  .ring-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px 0; }
+  .water-ring {
+    width: 176px; height: 176px; border-radius: 50%;
+    display: grid; place-items: center; position: relative;
+  }
+  .water-ring-inner {
+    width: 146px; height: 146px; border-radius: 50%; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .timer-ring {
+    width: 196px; height: 196px; border-radius: 50%;
+    border: 4px solid var(--emerald-l); background: var(--surface);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 0 36px rgba(16,185,129,0.16);
+  }
+  .timer-ring.paused { border-color: var(--amber); box-shadow: 0 0 28px rgba(245,158,11,0.14); }
+  .days-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .day-cell {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 2px; text-align: center; cursor: pointer; color: var(--text);
+  }
+  .day-cell.selected { background: var(--emerald); color: #052e16; border-color: var(--emerald-l); font-weight: 800; }
+  .filter-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .filter-tab {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 99px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .filter-tab.active { background: var(--emerald-bg); color: var(--emerald-l); border-color: rgba(52,211,153,0.4); }
+  .field-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  label.field { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 12px; padding: 11px 12px; font-size: 14px; outline: none;
+  }
+  input:focus { border-color: var(--emerald-l); }
+  .auth-hero {
+    background: radial-gradient(circle at 85% 20%, rgba(56,189,248,0.22), transparent 45%),
+                radial-gradient(circle at 15% 85%, rgba(52,211,153,0.22), transparent 48%),
+                #0b1420;
+    padding: 26px 18px 22px; border-bottom: 1px solid var(--border);
+  }
+  .auth-hero h1 { margin: 8px 0 6px; font-size: 30px; font-weight: 800; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 440px; background: var(--nav-bg);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); z-index: 30;
+  }
+  .nav-btn {
+    border: 0; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 4px; font-size: 10.5px; font-weight: 700; cursor: pointer; border-radius: 12px;
+  }
+  .nav-btn.active { color: var(--emerald-l); background: rgba(16,185,129,0.12); }
+  .toast {
+    position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+    background: #10b981; color: #052e16; padding: 9px 15px; border-radius: 99px;
+    font-size: 12.5px; font-weight: 800; z-index: 60; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app"></div>
+<div id="toast-root"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DB_KEY = 'kinetix_accounts_db_v1';
+  const SESSION_KEY = 'kinetix_active_session_v1';
+  const PENDING_KEY = 'kinetix_pending_verify_v1';
+
+  const ACTIVITIES = [
+    { id: 'badminton', name: 'Badminton', category: 'Racket Sports', desc: 'Singles or doubles court rallies, fast footwork & bursts.', met: '5.5', kcal: '492 kcal', boost: '+580 ml', color: '#34d399', rateKcal: 0.14, rateMl: 0.16 },
+    { id: 'cycling', name: 'Cycling', category: 'Endurance', desc: 'Road, trail, or indoor spin with steady cadence.', met: '7.5', kcal: '410 kcal', boost: '+520 ml', color: '#38bdf8', rateKcal: 0.15, rateMl: 0.15 },
+    { id: 'running', name: 'Running', category: 'Cardio', desc: 'Outdoor jog, tempo run, or treadmill intervals.', met: '8.3', kcal: '515 kcal', boost: '+640 ml', color: '#f97316', rateKcal: 0.17, rateMl: 0.18 },
+    { id: 'football', name: 'Football', category: 'Team Sports', desc: 'Pitch sprints, match conditioning, agility & teamwork.', met: '7.8', kcal: '540 kcal', boost: '+620 ml', color: '#22c55e', rateKcal: 0.165, rateMl: 0.17 },
+    { id: 'gym', name: 'Gym Workout', category: 'Strength', desc: 'Resistance training, weights, and core circuits.', met: '4.8', kcal: '292 kcal', boost: '+370 ml', color: '#a855f7', rateKcal: 0.13, rateMl: 0.12 },
+    { id: 'hiit', name: 'Home HIIT', category: 'Cardio', desc: 'High-intensity bodyweight rounds & calisthenics.', met: '8.0', kcal: '460 kcal', boost: '+560 ml', color: '#f59e0b', rateKcal: 0.16, rateMl: 0.16 },
+    { id: 'swimming', name: 'Swimming', category: 'Endurance', desc: 'Pool laps, freestyle endurance, and breath control.', met: '7.0', kcal: '440 kcal', boost: '+480 ml', color: '#0ea5e9', rateKcal: 0.15, rateMl: 0.14 }
+  ];
+
+  const DAYS = [
+    { key: '2026-12-23', label: 'Wed', num: 23 },
+    { key: '2026-12-24', label: 'Thu', num: 24 },
+    { key: '2026-12-25', label: 'Fri', num: 25 },
+    { key: '2026-12-26', label: 'Sat', num: 26 },
+    { key: '2026-12-27', label: 'Sun', num: 27 },
+    { key: '2026-12-28', label: 'Mon', num: 28 },
+    { key: '2026-12-29', label: 'Tue', num: 29 }
+  ];
+
+  const ICONS = {
+    today: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+    train: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
+    hydrate: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z"/></svg>',
+    recap: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>'
+  };
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+  function writeJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  async function hashPassword(password, salt) {
+    const enc = new TextEncoder();
+    const data = enc.encode(`${salt}:${password}`);
+    if (crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 0;
+    const s = `${salt}:${password}`;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    return String(h);
+  }
+
+  function makeSalt() {
+    const arr = new Uint8Array(8);
+    if (crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function genOtp() {
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  function freshProfile(name, email, salt, passwordHash) {
+    const handle = '@' + email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+    return {
+      name,
+      handle,
+      email: email.toLowerCase(),
+      verified: true,
+      salt,
+      passwordHash,
+      weightKg: 70,
+      heightCm: 175,
+      age: 18,
+      goalMl: 2500,
+      waterTodayMl: 0,
+      customDrinkMl: 500,
+      selectedActivityId: 'running',
+      intensity: 'Moderate',
+      drinkType: 'Water (+Hydration)',
+      selectedDay: '2026-12-29',
+      historyFilter: 'Selected Day',
+      timer: { running: false, elapsedSec: 0, kcal: 0, mlBoost: 0, midSipCount: 0 },
+      sessions: [],
+      hydrationLogs: []
+    };
+  }
+
+  let db = readJson(DB_KEY, {});
+  let activeEmail = readJson(SESSION_KEY, null);
+  let pendingVerify = readJson(PENDING_KEY, null);
+  let authMode = 'login';
+  let authNotice = '';
+  let authError = '';
+  let tab = 'today';
+  let profileOpen = false;
+  let intervalId = null;
+
+  function currentUser() {
+    if (!activeEmail || !db[activeEmail]) return null;
+    return db[activeEmail];
+  }
+  function saveAll() {
+    writeJson(DB_KEY, db);
+    writeJson(SESSION_KEY, activeEmail);
+    writeJson(PENDING_KEY, pendingVerify);
+  }
+  function toast(msg) {
+    const el = document.getElementById('toast-root');
+    el.innerHTML = `<div class="toast">${msg}</div>`;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.innerHTML = ''; }, 2000);
+  }
+  function getAct(id) { return ACTIVITIES.find(a => a.id === id) || ACTIVITIES[0]; }
+  function fmtTimer(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+  function initialsOf(name) {
+    return (name || 'U').split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  function ensureTicker() {
+    if (intervalId) return;
+    intervalId = setInterval(() => {
+      const u = currentUser();
+      if (!u || !u.timer || !u.timer.running) return;
+      const act = getAct(u.selectedActivityId);
+      const mult = u.intensity === 'Peak' ? 1.45 : u.intensity === 'Hard' ? 1.25 : u.intensity === 'Moderate' ? 1.1 : 1;
+      u.timer.elapsedSec += 1;
+      u.timer.kcal = Math.round(u.timer.elapsedSec * act.rateKcal * mult);
+      u.timer.mlBoost = Math.round(u.timer.elapsedSec * act.rateMl * mult);
+      saveAll();
+      if (!profileOpen && tab === 'train') render();
+    }, 1000);
+  }
+
+  function logWater(ml, label) {
+    const u = currentUser();
+    if (!u) return;
+    const mult = label === 'Electrolytes' || u.drinkType === 'Electrolytes' ? 1.15 : 1;
+    const added = Math.round(ml * mult);
+    u.waterTodayMl = Math.max(0, (u.waterTodayMl || 0) + added);
+    u.hydrationLogs.unshift({
+      id: Date.now(),
+      title: `${added} mL • ${label || (u.drinkType.startsWith('Electrolytes') ? 'Electrolytes' : 'Water')}`,
+      date: u.selectedDay || '2026-12-29',
+      meta: 'Just now • Logged'
+    });
+    saveAll();
+    toast(`+${added} mL logged`);
+    render();
+  }
+
+  function renderAuth() {
+    return `
+      <div class="auth-hero">
+        <div class="eyebrow">Real Account • Email OTP Verification</div>
+        <h1>KINETIX</h1>
+        <div class="sub-note">No demo accounts. Register with email & password, verify with a 6-digit OTP code, and track all sports.</div>
+      </div>
+      <main class="content" style="padding-bottom:32px">
+        <div class="auth-tabs">
+          <button class="btn ${authMode === 'login' ? 'btn-primary' : 'btn-ghost'}" id="mode-login">Sign In</button>
+          <button class="btn ${authMode === 'register' ? 'btn-primary' : 'btn-ghost'}" id="mode-register">Create Account</button>
+        </div>
+
+        ${authError ? `<div class="err-note">${authError}</div>` : ''}
+        ${authNotice ? `<div class="ok-note">${authNotice}</div>` : ''}
+
+        ${pendingVerify ? `
+          <div class="card" style="display:flex;flex-direction:column;gap:10px;border-color:rgba(52,211,153,0.45)">
+            <div class="eyebrow">Verification Code Required</div>
+            <div class="sub-note">Code sent to <strong>${pendingVerify.email}</strong> (expires in 10 min).</div>
+            <div class="ok-note mono">Verification OTP Code: <strong>${pendingVerify.code}</strong></div>
+            <label class="field">Enter 6-Digit Verification Code
+              <input id="otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+            </label>
+            <div class="row">
+              <button class="btn btn-primary" style="flex:1" id="btn-verify-otp">Verify & Activate</button>
+              <button class="btn btn-ghost btn-sm" id="btn-resend-otp">Resend</button>
+            </div>
+            <button class="btn btn-danger btn-sm" id="btn-cancel-otp">Cancel Verification</button>
+          </div>
+        ` : authMode === 'register' ? `
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <label class="field">Full Name <input id="reg-name" type="text" placeholder="Your full name"></label>
+            <label class="field">Email Address <input id="reg-email" type="email" placeholder="you@example.com"></label>
+            <label class="field">Password (min 8 chars) <input id="reg-pass" type="password" placeholder="Create strong password"></label>
+            <label class="field">Confirm Password <input id="reg-pass2" type="password" placeholder="Repeat password"></label>
+            <button class="btn btn-primary" id="btn-register">Send Verification Code</button>
+          </div>
+        ` : `
+          <div class="card" style="display:flex;flex-direction:column;gap:10px">
+            <label class="field">Email Address <input id="log-email" type="email" placeholder="you@example.com"></label>
+            <label class="field">Password <input id="log-pass" type="password" placeholder="Enter your password"></label>
+            <button class="btn btn-primary" id="btn-signin">Sign In</button>
+          </div>
+        `}
+      </main>
+    `;
+  }
+
+  function renderProfile(u) {
+    const rec = Math.round((Number(u.weightKg) || 70) * 33.3);
+    const totalKcal = u.sessions.reduce((s, x) => s + (Number(x.kcal) || 0), 0);
+    return `
+      <main class="content">
+        <div class="row-between">
+          <div>
+            <div class="eyebrow">Account</div>
+            <h1 class="page-title">Profile & Settings</h1>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="close-profile">Done</button>
+        </div>
+        <div class="card">
+          <div class="row" style="gap:12px">
+            <div class="avatar-btn" style="display:grid;place-items:center;width:54px;height:54px;font-size:18px">${initialsOf(u.name)}</div>
+            <div>
+              <div style="font-size:18px;font-weight:800">${u.name}</div>
+              <div class="sub-note">${u.email} • <span style="color:var(--emerald-l)">Verified</span></div>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-top:14px">
+            <div class="metric-box"><strong class="mono">${u.sessions.length}</strong><span>Sessions</span></div>
+            <div class="metric-box"><strong class="mono">${u.waterTodayMl}</strong><span>mL today</span></div>
+            <div class="metric-box"><strong class="mono">${totalKcal}</strong><span>kcal</span></div>
+          </div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <div class="eyebrow">Body Metrics & Goals</div>
+          <label class="field">Display Name <input id="p-name" value="${u.name}"></label>
+          <div class="field-grid">
+            <label class="field">Weight (kg) <input id="p-wt" type="number" step="0.1" value="${u.weightKg}"></label>
+            <label class="field">Height (cm) <input id="p-ht" type="number" value="${u.heightCm}"></label>
+            <label class="field">Age <input id="p-age" type="number" value="${u.age}"></label>
+          </div>
+          <label class="field">Base Daily Water Goal (mL) <input id="p-goal" type="number" step="50" value="${u.goalMl}"></label>
+          <div class="sub-note">Recommended: ${rec} mL (weight × 33.3)</div>
+          <button class="btn btn-primary" id="save-profile">Save Profile & Goals</button>
+          <button class="btn btn-danger btn-sm" id="btn-logout">Sign Out</button>
+        </div>
+      </main>
+    `;
+  }
+
+  function renderToday(u) {
+    const act = getAct(u.selectedActivityId);
+    const goal = Math.max(500, Number(u.goalMl) || 2500);
+    const left = Math.max(0, goal - (u.waterTodayMl || 0));
+    const pct = Math.min(100, Math.round(((u.waterTodayMl || 0) / goal) * 100));
+    const sessionKcal = u.sessions.reduce((s, x) => s + (Number(x.kcal) || 0), 0) + (u.timer.kcal || 0);
+
+    return `
+      <main class="content">
+        <div class="row-between">
+          <div>
+            <div class="eyebrow">Today • Verified Account</div>
+            <h1 class="page-title">Hi, ${u.name.split(' ')[0]}</h1>
+          </div>
+          <button class="avatar-btn" id="open-profile">${initialsOf(u.name)}</button>
+        </div>
+
+        <div class="momentum-card">
+          <div class="row-between">
+            <span class="eyebrow">Daily Recap</span>
+            <span class="pill-badge">${act.category}</span>
+          </div>
+          <h2>${act.name} momentum</h2>
+          <div class="grid-3">
+            <div class="metric-box"><strong class="mono">${sessionKcal}</strong><span>kcal</span></div>
+            <div class="metric-box"><strong class="mono">${u.sessions.length}</strong><span>sessions</span></div>
+            <div class="metric-box"><strong class="mono">${act.boost.replace(' ml','')}</strong><span>ml boost</span></div>
+          </div>
+          <div class="sub-note">${act.desc} • ${left} mL remaining to reach your ${goal} mL target.</div>
+        </div>
+
+        <div class="row-between">
+          <strong style="font-size:15px">Start an Activity</strong>
+          <button class="section-link" data-nav="train">All ${ACTIVITIES.length} Sports</button>
+        </div>
+        <div class="grid-3">
+          ${ACTIVITIES.slice(0, 6).map(a => `
+            <div class="sport-tile ${u.selectedActivityId === a.id ? 'active' : ''}" data-pick="${a.id}">
+              <span style="width:10px;height:10px;border-radius:50%;background:${a.color}"></span>
+              <strong>${a.name.split(' ')[0]}</strong>
+              <span class="mono">${a.kcal}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <div class="row-between">
+            <div>
+              <strong style="font-size:15px">Hydration Today</strong>
+              <div class="sub-note">Base ${goal} mL + ${act.boost} activity</div>
+            </div>
+            <span class="pill-badge" style="background:var(--sky-bg);color:var(--sky-l);border-color:rgba(56,189,248,0.3)">${pct}%</span>
+          </div>
+          <div class="row-between">
+            <span class="mono" style="font-size:24px;font-weight:800">${u.waterTodayMl} mL</span>
+            <span class="sub-note mono">${left} mL left</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="grid-4">
+            <button class="btn btn-ghost btn-sm" data-water="200">+200 mL</button>
+            <button class="btn btn-ghost btn-sm" data-water="350">+350 mL</button>
+            <button class="btn btn-ghost btn-sm" data-water="500">+500 mL</button>
+            <button class="btn btn-sky btn-sm" data-nav="hydrate">Log</button>
+          </div>
+        </div>
+      </main>
+    `;
+  }
+
+  function renderTrain(u) {
+    const act = getAct(u.selectedActivityId);
+    if (u.timer.running || u.timer.elapsedSec > 0) {
+      return `
+        <main class="content">
+          <div class="row-between">
+            <div>
+              <div class="eyebrow">Live Tracking</div>
+              <h1 class="page-title">${act.name}</h1>
+            </div>
+            <span class="pill-badge mono">MET ${act.met}</span>
+          </div>
+          <div class="ring-wrap">
+            <div class="timer-ring ${u.timer.running ? '' : 'paused'}">
+              <div class="mono" style="font-size:38px;font-weight:800">${fmtTimer(u.timer.elapsedSec)}</div>
+              <div class="sub-note">${u.timer.running ? 'Elapsed time' : 'Paused'}</div>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="metric-box"><strong class="mono">${u.timer.kcal}</strong><span>kcal burned</span></div>
+            <div class="metric-box"><strong class="mono">${u.intensity}</strong><span>intensity</span></div>
+            <div class="metric-box"><strong class="mono">+${u.timer.mlBoost}</strong><span>mL boost</span></div>
+          </div>
+          <div class="seg-row">
+            ${['Light','Moderate','Hard','Peak'].map(lvl => `
+              <button class="seg-btn ${u.intensity === lvl ? 'active' : ''}" data-int="${lvl}">${lvl}</button>
+            `).join('')}
+          </div>
+          <button class="btn btn-ghost" id="mid-sip">Log Mid-Session Sip (+250 mL) • ${u.timer.midSipCount}</button>
+          <div class="row">
+            <button class="btn btn-amber" style="flex:1" id="toggle-timer">${u.timer.running ? 'Pause' : 'Resume'}</button>
+            <button class="btn btn-primary" style="flex:1" id="finish-timer">Finish</button>
+          </div>
+        </main>
+      `;
+    }
+    return `
+      <main class="content">
+        <div class="eyebrow">Live Tracker</div>
+        <h1 class="page-title">Choose Activity</h1>
+        <div class="sub-note">Tap any sport (Running, Badminton, Football, Cycling, Gym, HIIT, Swimming) to select.</div>
+        <div class="seg-row">
+          ${['Light','Moderate','Hard','Peak'].map(lvl => `
+            <button class="seg-btn ${u.intensity === lvl ? 'active' : ''}" data-int="${lvl}">${lvl}</button>
+          `).join('')}
+        </div>
+        ${ACTIVITIES.map(a => `
+          <div class="activity-row ${u.selectedActivityId === a.id ? 'active' : ''}" data-pick="${a.id}">
+            <div>
+              <div class="row" style="gap:7px">
+                <span style="width:9px;height:9px;border-radius:50%;background:${a.color}"></span>
+                <strong>${a.name}</strong>
+                <span class="pill-badge" style="padding:2px 7px;font-size:10px">${a.category}</span>
+              </div>
+              <div class="sub-note" style="margin-top:3px">${a.desc}</div>
+              <div class="sub-note mono" style="margin-top:3px">MET ${a.met} • ${a.kcal} • ${a.boost}</div>
+            </div>
+            <span style="color:${u.selectedActivityId === a.id ? 'var(--emerald-l)' : 'var(--muted)'};font-weight:800">${u.selectedActivityId === a.id ? '✓' : '›'}</span>
+          </div>
+        `).join('')}
+        <div class="card row-between" style="position:sticky;bottom:76px">
+          <div>
+            <strong style="font-size:13.5px">${act.name} (${u.intensity})</strong>
+            <div class="sub-note mono">${act.kcal} • ${act.boost} transfer</div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="start-live">▶ Start Live</button>
+        </div>
+      </main>
+    `;
+  }
+
+  function renderHydrate(u) {
+    const goal = Math.max(500, Number(u.goalMl) || 2500);
+    const pct = Math.min(100, Math.round(((u.waterTodayMl || 0) / goal) * 100));
+    const rem = Math.max(0, goal - (u.waterTodayMl || 0));
+    const act = getAct(u.selectedActivityId);
+    return `
+      <main class="content">
+        <div class="row-between">
+          <div>
+            <div class="eyebrow sky">Hydration</div>
+            <h1 class="page-title">Water Tracker</h1>
+          </div>
+          <span class="pill-badge">${pct}%</span>
+        </div>
+        <div class="card ring-wrap">
+          <div class="water-ring" style="background:conic-gradient(var(--sky-l) ${pct * 3.6}deg, var(--surface-3) 0deg)">
+            <div class="water-ring-inner">
+              <div class="mono" style="font-size:32px;font-weight:800">${pct}%</div>
+              <div class="sub-note mono">${u.waterTodayMl} / ${goal} mL</div>
+            </div>
+          </div>
+          <div class="grid-3" style="width:100%;margin-top:8px">
+            <div class="metric-box"><strong class="mono">${goal} mL</strong><span>Base Goal</span></div>
+            <div class="metric-box"><strong class="mono">${act.boost}</strong><span>${act.name}</span></div>
+            <div class="metric-box"><strong class="mono">${rem} mL</strong><span>Remaining</span></div>
+          </div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <strong>Log Drink</strong>
+          <div class="grid-2">
+            <button class="btn ${u.drinkType === 'Water (+Hydration)' ? 'btn-sky' : 'btn-ghost'} btn-sm" data-drink="Water (+Hydration)">Water (+Hydration)</button>
+            <button class="btn ${u.drinkType === 'Electrolytes' ? 'btn-sky' : 'btn-ghost'} btn-sm" data-drink="Electrolytes">Electrolytes (1.15x)</button>
+          </div>
+          <div class="grid-4">
+            ${[150,250,500,750].map(v => `<button class="btn btn-ghost btn-sm" data-water="${v}">${v}</button>`).join('')}
+          </div>
+          <div class="row">
+            <input id="custom-ml" type="number" min="50" step="50" value="${u.customDrinkMl}">
+            <button class="btn btn-primary btn-sm" id="add-custom-ml">+ Add</button>
+          </div>
+        </div>
+      </main>
+    `;
+  }
+
+  function renderRecap(u) {
+    const filtered = u.historyFilter === 'All History'
+      ? u.hydrationLogs
+      : u.hydrationLogs.filter(h => h.date === u.selectedDay);
+    const totalMins = u.sessions.reduce((s, x) => s + (Number(x.mins) || 0), 0);
+    const totalKcal = u.sessions.reduce((s, x) => s + (Number(x.kcal) || 0), 0);
+    const act = getAct(u.selectedActivityId);
+
+    return `
+      <main class="content">
+        <div class="row-between">
+          <div>
+            <div class="eyebrow">Recap & History</div>
+            <h1 class="page-title">Daily Summary</h1>
+          </div>
+          <span class="pill-badge">${u.sessions.length} logs</span>
+        </div>
+        <div class="card">
+          <div class="days-strip">
+            ${DAYS.map(d => `
+              <button class="day-cell ${u.selectedDay === d.key ? 'selected' : ''}" data-day="${d.key}">
+                <div style="font-size:10px">${d.label}</div>
+                <div class="mono" style="font-size:13px">${d.num}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="momentum-card">
+          <strong style="font-size:18px">${act.name} momentum</strong>
+          <div class="grid-3">
+            <div class="metric-box"><strong class="mono">${totalMins}m</strong><span>Total time</span></div>
+            <div class="metric-box"><strong class="mono">${totalKcal}</strong><span>kcal burned</span></div>
+            <div class="metric-box"><strong class="mono">${u.waterTodayMl}</strong><span>of ${u.goalMl} mL</span></div>
+          </div>
+        </div>
+        <div class="filter-tabs">
+          ${['Selected Day','All History','Workouts'].map(f => `
+            <button class="filter-tab ${u.historyFilter === f ? 'active' : ''}" data-filter="${f}">${f}</button>
+          `).join('')}
+        </div>
+        ${u.historyFilter !== 'Hydration' ? `
+          <div class="card">
+            <div class="row-between" style="margin-bottom:8px">
+              <strong>Workouts (${u.sessions.length})</strong>
+              <span class="pill-badge">MET</span>
+            </div>
+            ${u.sessions.length ? u.sessions.map(s => `
+              <div class="row-between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+                <div><strong>${s.name}</strong><div class="sub-note">${s.time}</div></div>
+                <span class="mono" style="color:var(--emerald-l);font-weight:800">${s.kcal} kcal</span>
+              </div>
+            `).join('') : '<div class="sub-note">No workouts logged yet. Start any sport in Train tab.</div>'}
+          </div>
+        ` : ''}
+        <div class="card" style="display:flex;flex-direction:column;gap:8px">
+          <div class="row-between">
+            <strong>Hydration Log (${filtered.length})</strong>
+            <span class="sub-note mono">${u.waterTodayMl} mL</span>
+          </div>
+          ${filtered.length ? filtered.map(h => `
+            <div style="padding:7px 0;border-bottom:1px solid var(--border)">
+              <strong style="font-size:13.5px;color:var(--sky-l)">${h.title}</strong>
+              <div class="sub-note">${h.meta}</div>
+            </div>
+          `).join('') : '<div class="sub-note">No hydration entries for this filter.</div>'}
+        </div>
+      </main>
+    `;
+  }
+
+  function renderNav() {
+    const items = [
+      ['today', 'Today', ICONS.today],
+      ['train', 'Train', ICONS.train],
+      ['hydrate', 'Hydrate', ICONS.hydrate],
+      ['recap', 'Recap', ICONS.recap]
+    ];
+    return `
+      <nav class="bottom-nav">
+        ${items.map(([id, label, icon]) => `
+          <button class="nav-btn ${tab === id ? 'active' : ''}" data-nav="${id}">${icon}<span>${label}</span></button>
+        `).join('')}
+      </nav>
+    `;
+  }
+
+  function render() {
+    const app = document.getElementById('app');
+    const u = currentUser();
+
+    if (!u) {
+      app.innerHTML = renderAuth();
+      const mLog = document.getElementById('mode-login');
+      const mReg = document.getElementById('mode-register');
+      if (mLog) mLog.onclick = () => { authMode = 'login'; authError = ''; authNotice = ''; render(); };
+      if (mReg) mReg.onclick = () => { authMode = 'register'; authError = ''; authNotice = ''; render(); };
+
+      const btnReg = document.getElementById('btn-register');
+      if (btnReg) btnReg.onclick = async () => {
+        authError = ''; authNotice = '';
+        const name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim().toLowerCase();
+        const pass = document.getElementById('reg-pass').value;
+        const pass2 = document.getElementById('reg-pass2').value;
+        if (!name || name.length < 2) { authError = 'Enter your full name.'; render(); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { authError = 'Enter a valid email address.'; render(); return; }
+        if (pass.length < 8) { authError = 'Password must be at least 8 characters.'; render(); return; }
+        if (pass !== pass2) { authError = 'Passwords do not match.'; render(); return; }
+        if (db[email]) { authError = 'An account with this email already exists. Please sign in.'; render(); return; }
+        const salt = makeSalt();
+        const passwordHash = await hashPassword(pass, salt);
+        pendingVerify = {
+          name, email, salt, passwordHash,
+          code: genOtp(),
+          expiresAt: Date.now() + 10 * 60 * 1000
+        };
+        saveAll();
+        authNotice = 'Verification OTP generated. Enter it below to activate your account.';
+        render();
+      };
+
+      const btnOtp = document.getElementById('btn-verify-otp');
+      if (btnOtp) btnOtp.onclick = () => {
+        authError = '';
+        const code = document.getElementById('otp-input').value.trim();
+        if (!pendingVerify) return;
+        if (Date.now() > pendingVerify.expiresAt) {
+          authError = 'OTP expired. Click Resend for a new code.';
+          render(); return;
+        }
+        if (code !== pendingVerify.code) {
+          authError = 'Invalid 6-digit verification code.';
+          render(); return;
+        }
+        db[pendingVerify.email] = freshProfile(pendingVerify.name, pendingVerify.email, pendingVerify.salt, pendingVerify.passwordHash);
+        activeEmail = pendingVerify.email;
+        pendingVerify = null;
+        authNotice = '';
+        saveAll();
+        toast('Account verified & signed in');
+        render();
+      };
+
+      const btnResend = document.getElementById('btn-resend-otp');
+      if (btnResend) btnResend.onclick = () => {
+        if (!pendingVerify) return;
+        pendingVerify.code = genOtp();
+        pendingVerify.expiresAt = Date.now() + 10 * 60 * 1000;
+        saveAll();
+        authNotice = 'New 6-digit OTP generated.';
+        render();
+      };
+
+      const btnCancel = document.getElementById('btn-cancel-otp');
+      if (btnCancel) btnCancel.onclick = () => {
+        pendingVerify = null; authError = ''; authNotice = '';
+        saveAll(); render();
+      };
+
+      const btnSign = document.getElementById('btn-signin');
+      if (btnSign) btnSign.onclick = async () => {
+        authError = ''; authNotice = '';
+        const email = document.getElementById('log-email').value.trim().toLowerCase();
+        const pass = document.getElementById('log-pass').value;
+        const acc = db[email];
+        if (!acc) { authError = 'Account not found. Create an account first.'; render(); return; }
+        const h = await hashPassword(pass, acc.salt);
+        if (h !== acc.passwordHash) { authError = 'Incorrect email or password.'; render(); return; }
+        if (!acc.verified) { authError = 'Account is not verified.'; render(); return; }
+        activeEmail = email;
+        saveAll();
+        toast('Signed in');
+        render();
+      };
+      return;
+    }
+
+    const body = profileOpen ? renderProfile(u) :
+      tab === 'train' ? renderTrain(u) :
+      tab === 'hydrate' ? renderHydrate(u) :
+      tab === 'recap' ? renderRecap(u) : renderToday(u);
+
+    app.innerHTML = body + renderNav();
+
+    app.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { profileOpen = false; tab = b.dataset.nav; render(); });
+    app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+      u.selectedActivityId = b.dataset.pick;
+      saveAll();
+      toast(`Selected ${getAct(u.selectedActivityId).name}`);
+      render();
+    });
+    app.querySelectorAll('[data-int]').forEach(b => b.onclick = () => { u.intensity = b.dataset.int; saveAll(); render(); });
+    app.querySelectorAll('[data-drink]').forEach(b => b.onclick = () => { u.drinkType = b.dataset.drink; saveAll(); render(); });
+    app.querySelectorAll('[data-water]').forEach(b => b.onclick = () => logWater(Number(b.dataset.water)));
+    app.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { u.selectedDay = b.dataset.day; saveAll(); render(); });
+    app.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { u.historyFilter = b.dataset.filter; saveAll(); render(); });
+
+    const openP = document.getElementById('open-profile');
+    if (openP) openP.onclick = () => { profileOpen = true; render(); };
+    const closeP = document.getElementById('close-profile');
+    if (closeP) closeP.onclick = () => { profileOpen = false; render(); };
+    const saveP = document.getElementById('save-profile');
+    if (saveP) saveP.onclick = () => {
+      u.name = document.getElementById('p-name').value.trim() || u.name;
+      u.weightKg = Number(document.getElementById('p-wt').value) || u.weightKg;
+      u.heightCm = Number(document.getElementById('p-ht').value) || u.heightCm;
+      u.age = Number(document.getElementById('p-age').value) || u.age;
+      u.goalMl = Math.max(500, Number(document.getElementById('p-goal').value) || u.goalMl);
+      saveAll(); toast('Profile & goals saved'); profileOpen = false; render();
+    };
+    const logoutBtn = document.getElementById('btn-logout');
+    if (logoutBtn) logoutBtn.onclick = () => { activeEmail = null; profileOpen = false; saveAll(); render(); };
+
+    const startLive = document.getElementById('start-live');
+    if (startLive) startLive.onclick = () => { u.timer.running = true; saveAll(); render(); };
+    const toggleT = document.getElementById('toggle-timer');
+    if (toggleT) toggleT.onclick = () => { u.timer.running = !u.timer.running; saveAll(); render(); };
+    const midSip = document.getElementById('mid-sip');
+    if (midSip) midSip.onclick = () => { u.timer.midSipCount += 1; logWater(250, 'Mid-Session Sip'); };
+    const finishT = document.getElementById('finish-timer');
+    if (finishT) finishT.onclick = () => {
+      const act = getAct(u.selectedActivityId);
+      const mins = Math.max(1, Math.round(u.timer.elapsedSec / 60));
+      const kcal = Math.max(25, u.timer.kcal || 0);
+      u.sessions.unshift({ id: Date.now(), name: act.name, date: u.selectedDay || '2026-12-29', mins, time: `Just now • ${mins}m`, kcal, intensity: u.intensity });
+      u.timer = { running: false, elapsedSec: 0, kcal: 0, mlBoost: 0, midSipCount: 0 };
+      saveAll(); toast(`${act.name} saved`); tab = 'recap'; render();
+    };
+    const addCustom = document.getElementById('add-custom-ml');
+    if (addCustom) addCustom.onclick = () => {
+      const v = Number(document.getElementById('custom-ml').value);
+      if (v >= 50) { u.customDrinkMl = v; logWater(v); }
+    };
+  }
+
+  ensureTicker();
+  render();
+})();
+</script>
+</body>
+</html>
